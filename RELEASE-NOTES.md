@@ -1,3 +1,9 @@
+# Beta 0.9.5-a4
+
+## Changes in 0.9.5-a4
+
+- Accept the rotating EOI commands (A0h, and E0h to E7h) on the virtual interrupt controller, in real mode and in the DPMI host. The interrupt level that ends becomes the lowest priority level. Before, μCDD recorded a sound fault for these commands in real mode, and the DPMI host refused them. The tests of the EarBoye/uCDD fork found this fault.
+
 # Beta 0.9.5-a3
 
 ## Changes in 0.9.5-a3
