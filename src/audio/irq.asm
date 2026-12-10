@@ -436,6 +436,10 @@ virtual_pic_write:
     ; Set the priority on the physical controller.
     cmp ah, 0c0h
     je .physical
+    cmp ah, 0e0h
+    je .rotate_specific
+    cmp al, 0a0h
+    je .rotate_eoi
     cmp ah, 60h
     jne .unsupported
 %ifdef OWN_HOST
@@ -445,6 +449,39 @@ virtual_pic_write:
     cmp al, [guest_eoi]
     je .virtual_eoi
     jmp .physical
+; E0h-E7h: a specific EOI, then that level becomes the lowest.
+.rotate_specific:
+    push ax
+    sub al, 80h
+    call virtual_pic_write
+    pop ax
+    sub al, 20h
+    jmp .physical
+; A0h: an EOI, then the level that it ended becomes the lowest.
+.rotate_eoi:
+    push bx
+    call physical_pic_isr
+    mov bl, al
+    mov bh, [virtual_pic_service]
+    mov al, 20h
+    call virtual_pic_write
+    call physical_pic_isr
+    not al
+    and bl, al
+    jnz .rotate_level
+    cmp byte [virtual_pic_service], 0
+    jne .rotate_done
+    mov bl, bh
+.rotate_level:
+    xor bh, bh
+    bsf bx, bx
+    jz .rotate_done
+    mov al, bl
+    or al, 0c0h
+    call physical_write
+.rotate_done:
+    pop bx
+    ret
 .unsupported:
 %ifdef MOUNTED_AUDIO
     FAULT_SET 7, 5

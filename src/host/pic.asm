@@ -377,10 +377,15 @@ dpmi_pic_io:
     and ah, 0f8h
     cmp ah, 60h
     je .specific
+    cmp ah, 0e0h
+    je .specific
     cmp ah, 0c0h
     je .rotate
     cmp al, 20h
+    je .eoi_level
+    cmp al, 0a0h
     jne .failure
+.eoi_level:
     call dpmi_pic_read_isr
     or al, [ebp+dpmi_pic_service+ebx]
     cmp byte [ebp+dpmi_pic_special+ebx], 0
@@ -401,12 +406,24 @@ dpmi_pic_io:
 .specific:
     and eax, 7
 .eoi:
+    ; A0h and E0h-E7h: the ended level becomes the lowest.
+    test byte [esp+28], 80h
+    jz .eoi_service
+    lea ecx, [eax+1]
+    and cl, 7
+    mov [ebp+dpmi_pic_highest+ebx], cl
+.eoi_service:
     lea ecx, [ebx*8]
     add ecx, eax
     bt [ebp+dpmi_pic_service], ecx
     jnc .forward
     btr [ebp+dpmi_pic_service], ecx
-    jmp .success
+    test byte [esp+28], 80h
+    jz .success
+    ; The real controller gets the priority only.
+    or al, 0c0h
+    mov [esp+28], al
+    jmp .forward
 .mode:
     mov [ebp+dpmi_pic_read_mode+ebx], al
     jmp .forward
