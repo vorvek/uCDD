@@ -3,6 +3,8 @@
 ## Changes in 0.9.5-a4
 
 - Accept the rotating EOI commands (A0h, and E0h to E7h) on the virtual interrupt controller, in real mode and in the DPMI host. The interrupt level that ends becomes the lowest priority level. Before, μCDD recorded a sound fault for these commands in real mode, and the DPMI host refused them. The tests of the EarBoye/uCDD fork found this fault.
+- CD-Audio: do not ask the DPMI host for a refill while the CD queue is above the level at which a refill stops immediately. Before, the sound interrupt asked for a refill at each output period, and the host call did no work. Backported from the EarBoye/uCDD fork.
+- Clear the direction flag before the block patch and the DMA buffer switch copy sound data. A game can write to a sound port with the direction flag set. Backported from the EarBoye/uCDD fork.
 
 # Beta 0.9.5-a3
 
