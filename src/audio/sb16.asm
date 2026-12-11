@@ -434,7 +434,6 @@ audio_irq:
     jne .refill_ready
     cmp dword [cd_remaining], 0
     je .refill_ready
-    mov byte [cd_refill_pending], 1
     mov eax, [cd_produced]
     sub eax, [cd_consumed]
 %ifdef UCDD_DIAG
@@ -448,6 +447,10 @@ audio_irq:
     mov [diag_queue_low], edx
 .queue_seen:
 %endif
+    ; A refill above this level stops on arrival and costs the host a call.
+    cmp eax, CD_REFILL_CANCEL
+    ja .refill_ready
+    mov byte [cd_refill_pending], 1
     cmp eax, CD_REFILL_URGENT
     jae .refill_ready
     mov byte [cd_refill_pending], 2

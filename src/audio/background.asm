@@ -2,6 +2,8 @@
 ; SPDX-License-Identifier: GPL-3.0-only
 
 %include "audio/diag.inc"
+; Above this queue level a refill stops on arrival.
+CD_REFILL_CANCEL equ CD_QUEUE_BYTES-65536
 %ifdef OWN_HOST
 CD_REFILL_URGENT equ CD_READ_BYTES*2
 ; About 190 ms of output periods without a timer call.
@@ -64,7 +66,7 @@ cd_timer_refill:
     je .done
     mov eax, [cd_produced]
     sub eax, [cd_consumed]
-    cmp eax, CD_QUEUE_BYTES-65536
+    cmp eax, CD_REFILL_CANCEL
 %ifdef UCDD_DIAG
     ja .queue_full
 %else
@@ -301,7 +303,7 @@ cd_deferred_refill:
 %endif
     mov eax, [cd_produced]
     sub eax, [cd_consumed]
-    cmp eax, CD_QUEUE_BYTES-65536
+    cmp eax, CD_REFILL_CANCEL
 %ifdef UCDD_DIAG
     ja .queue_full
 %else
