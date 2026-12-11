@@ -19,6 +19,8 @@ sb_patch:
     push es
     pushf
     cli
+    ; The port trap can arrive with the game's direction flag set.
+    cld
     call output_clock
     add eax, 32
     cmp byte [sb_patch_available], 2
@@ -217,6 +219,7 @@ sb_dma_switch:
     push es
     pushf
     cli
+    cld
     mov [sb_switch_remix], al
     ; The new buffer has the same size and is below 1 MiB.
     movzx ebx, word [si+DMA_COUNT]
